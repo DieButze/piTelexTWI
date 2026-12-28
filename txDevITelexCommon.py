@@ -124,6 +124,11 @@ class ST(enum.IntEnum):
     CON_FULL = 6
 
 class TelexITelexCommon(txBase.TelexBase):
+    # Device modules with extensions (see txDevTWI) may set a function here. It
+    # is called with the content of the direct dial packet of incoming calls
+    # and returns '' to accept the call or an error code for the reject packet.
+    direct_dial_handler = None
+
     def __init__(self):
         super().__init__()
 
@@ -408,12 +413,19 @@ class TelexITelexCommon(txBase.TelexBase):
                         #with self._rx_lock:
                         #    self._rx_buffer.append('\x1bD'+str(data[2]))
 
-                        # Instead, only accept extension 0 (i-Telex default)
-                        # and None, and reject all others.
+                        # Instead, ask the device module which handles
+                        # extensions. If there is none, only accept extension
+                        # 0 (i-Telex default) and None, and reject all others.
                         ext = decode_ext_from_direct_dial(data[2])
                         l.info('Direct Dial, extension {}'.format(ext))
-                        if not ext in ('0', None):
-                            self.send_reject(s, 'na')
+                        handler = TelexITelexCommon.direct_dial_handler
+                        if handler and is_server:
+                            reject = handler(data[2]) if self._connected == ST.CON_INIT else ''
+                        else:
+                            reject = '' if ext in ('0', None) else 'na'
+                        if reject:
+                            l.info('Direct Dial rejected: {}'.format(reject))
+                            self.send_reject(s, reject)
                             error = True
                             break
                         else:
