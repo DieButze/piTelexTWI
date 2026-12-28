@@ -112,6 +112,17 @@ static uint8_t op_start;
 
 #define TWI_ON (_BV(TWEN) | _BV(TWIE) | _BV(TWEA))
 
+/* status of the other card allows the packet */
+static bool op_allowed(void)
+{
+    switch (op) {
+    case OP_IF_FREE:      return op_status & 0x80;
+    case OP_IF_BUSY:      return !(op_status & 0x80);
+    case OP_IF_CONNECTED: return (op_status & 0xA0) == 0x20;
+    }
+    return false;
+}
+
 static void op_done(uint8_t result)
 {
     op_result = result;
@@ -121,7 +132,7 @@ static void op_done(uint8_t result)
 ISR(TWI_vect)
 {
     uint8_t cr = TWI_ON | _BV(TWINT);
-    /* An operation interrupted by a telegram from another card is started
+    /* An operation interrupted by a packet from another card is started
      * (again) as soon as the bus is free. */
 #define RETRY() do { if (op_pending) cr |= _BV(TWSTA); } while (0)
 
@@ -162,16 +173,12 @@ ISR(TWI_vect)
     case TW_MR_DATA_ACK:
     case TW_MR_DATA_NACK:
         op_status = TWDR;
-        if (op == OP_CONNECT) {
-            if (op_status & 0x80) {
-                /* Repeated start: nobody can get in between */
-                cr |= _BV(TWSTA);
-                break;
-            }
-            op_done(BUS_OCCUPIED);
-        } else {
-            op_done(BUS_OK);
+        if (op_allowed()) {
+            /* Repeated start: nobody can get in between */
+            cr |= _BV(TWSTA);
+            break;
         }
+        op_done(op == OP_READ ? BUS_OK : BUS_REFUSED);
         cr |= _BV(TWSTO);
         break;
     case TW_MT_ARB_LOST:            /* same code for receive */

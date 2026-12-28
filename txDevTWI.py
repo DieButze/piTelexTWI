@@ -11,6 +11,7 @@ Documentation: doc/txDevTWI.md
 __license__     = "GPL3"
 __version__     = "0.0.1"
 
+import ctypes
 import time
 from collections import deque
 from threading import Event, Lock
@@ -88,6 +89,20 @@ def unframe(line:bytes):
         return payload
     return None
 
+
+def clock_is_set() -> bool:
+    """
+    Ask the kernel (Linux) if the system clock has been set by a time server.
+    Without a battery-backed clock, e.g. on the Raspberry Pi Zero 2 W, it is
+    wrong after switching on. Return True if the kernel cannot tell.
+    """
+    TIME_ERROR = 5      # clock not synchronised
+    try:
+        # struct timex has at most 208 bytes; all zero: only read
+        return ctypes.CDLL(None).adjtimex(ctypes.create_string_buffer(512)) != TIME_ERROR
+    except (AttributeError, OSError, TypeError):    # not Linux
+        return True
+
 #######
 
 class TelexTWI(txBase.TelexBase):
@@ -125,6 +140,9 @@ class TelexTWI(txBase.TelexBase):
         if not 0 <= self._print_delay <= 60:
             raise ValueError("TWI: 'print_delay' must be between 0 and 60")
         self._send_time = params.get('send_time', False)
+        if self._send_time is not True and self._send_time not in (False, 'always'):
+            raise ValueError("TWI: 'send_time' must be true, false or 'always'")
+        self._clock_set = self._send_time == 'always'
         self._button_command = params.get('button_command', '')
 
         # Properties of the single extensions; defaults in _profile_default
@@ -301,10 +319,21 @@ class TelexTWI(txBase.TelexBase):
                 self._configure()
         if self._state == S_CONNECTED:
             self._emit('~' + str(len(self._text) + self._card_buffer))
-        if self._send_time and self._card_ready:
-            t = time.localtime()
-            if t.tm_min != self._last_minute:
-                self._last_minute = t.tm_min
+        if self._send_time:
+            self._broadcast_time()
+
+    # -----
+
+    def _broadcast_time(self):
+        """ Send the time to all cards at the start of a minute """
+        t = time.localtime()
+        # Seconds cannot be sent, so skip this minute if it is not just
+        # beginning or if there is a connection.
+        if t.tm_min != self._last_minute and t.tm_sec < 3:
+            self._last_minute = t.tm_min
+            if not self._clock_set:
+                self._clock_set = clock_is_set()
+            if self._clock_set and self._card_ready and self._state == S_IDLE and not self._partner:
                 self._send('U{},{},{},{},{},{}'.format(t.tm_year - 2000, t.tm_mon,
                     t.tm_mday, t.tm_hour, t.tm_min, t.tm_wday + 1))
 

@@ -36,6 +36,7 @@
 #define T_REPEAT     MS(2)
 #define T_BUS_LOST   MS(4000)
 #define T_DISCONNECT MS(3000)
+#define T_CROSSING   MS(50)
 #define T_HOST_LOST  MS(5000)
 #define T_BUFFER     MS(400)
 
@@ -65,15 +66,16 @@ static volatile uint8_t rxq_w, rxq_r;
 
 /* pending bus commands */
 #define CMDQ 8u
-static struct { uint8_t addr, cmd; } cmdq[CMDQ];
+static struct { uint8_t addr, cmd, op; } cmdq[CMDQ];
 static uint8_t cmdq_w, cmdq_r;
 
 /* running bus operation */
 static enum { J_NONE, J_CMD, J_CHECK, J_CONNECT, J_QUERY, J_TIME } job;
 static uint8_t job_buf[9];
-static uint8_t job_addr;
+static uint8_t job_addr, job_op;
 static bool want_check, want_connect, want_time;
 static bool cancel_connect;         /* hang up as soon as Connect is through */
+static bool disconn_open;           /* partner seems to hang up itself */
 static uint8_t retries;
 static uint8_t want_query;
 static uint8_t time_buf[9];
@@ -202,14 +204,20 @@ static void go_idle(void)
     go(enabled && configured && host_ok ? S_FREE : S_OFF);
 }
 
-static void send_to(uint8_t addr, uint8_t cmd)
+/* A free terminal card is blocked by packets which control a connection. If
+ * the partner may have left meanwhile (e.g. restart of the card), its status
+ * has to be checked first, see doc/iTelex_TWI_Bus.md. */
+static void send_if(uint8_t op, uint8_t addr, uint8_t cmd)
 {
     uint8_t n = (uint8_t)((cmdq_w + 1u) % CMDQ);
     if (n == cmdq_r) return;    /* only possible if bus is dead */
     cmdq[cmdq_w].addr = addr;
     cmdq[cmdq_w].cmd = cmd;
+    cmdq[cmdq_w].op = op;
     cmdq_w = n;
 }
+
+static void send_to(uint8_t addr, uint8_t cmd) { send_if(OP_SEND, addr, cmd); }
 
 static bool in_call(void) { return state >= S_RESERVED; }
 
@@ -227,7 +235,10 @@ static void disconnect(void)
         cancel_connect = true;
         return;
     }
-    send_to(partner, CMD_DISCONN);
+    /* A terminal card hangs if both sides disconnect at the same moment. It
+     * clears "connected" just before its own Disconnect. */
+    send_if(state == S_CONNECTED ? OP_IF_CONNECTED : OP_IF_BUSY, partner, CMD_DISCONN);
+    disconn_open = false;
     txq_r = txq_w;
     go(S_DISCONNECT);
 }
@@ -333,7 +344,7 @@ static void job_done(uint8_t result, uint8_t st)
             }
             break;
         }
-        msg_nn('k', job_addr, result == BUS_OK ? 0 : result == BUS_OCCUPIED ? 1 : 2);
+        msg_nn('k', job_addr, result == BUS_OK ? 0 : result == BUS_REFUSED ? 1 : 2);
         if (result == BUS_OK) {
             send_to(partner, CMD_ACTIVATE);
             t_bus = 0;
@@ -353,11 +364,19 @@ static void job_done(uint8_t result, uint8_t st)
                 sent_repeat = false;        /* send level again soon */
             } else if (job_buf[0] != CMD_HEARTBEAT && retries < 3) {
                 retries++;
-                send_to(job_addr, job_buf[0]);
+                send_if(job_op, job_addr, job_buf[0]);
                 break;
             }
         }
         retries = 0;
+        if (!in_call() || job_addr != partner) break;
+        if (result == BUS_REFUSED && !(st & ST_FREE)) {
+            disconn_open = true;            /* wait for its Disconnect */
+        } else if (result == BUS_REFUSED
+                   || (result == BUS_NO_ANSWER && state == S_DISCONNECT)) {
+            /* The card has left the connection, e.g. restarted. */
+            ended(state == S_DISCONNECT ? 0 : 2);
+        }
         break;
     default:
         break;
@@ -371,9 +390,10 @@ static void start_job(void)
         job = J_CMD;
         job_buf[0] = cmdq[cmdq_r].cmd;
         job_addr = cmdq[cmdq_r].addr;
+        job_op = cmdq[cmdq_r].op;
         cmdq_r = (uint8_t)((cmdq_r + 1u) % CMDQ);
         t_sent = 0;
-        hal_bus_start(OP_SEND, job_addr, job_buf, 1);
+        hal_bus_start(job_op, job_addr, job_buf, 1);
         return;
     }
     if (state == S_CONNECTED && tx_mark != sent_mark) {
@@ -398,7 +418,7 @@ static void start_job(void)
             job_addr = partner;
             job_buf[0] = own_addr;
             t_sent = 0;
-            hal_bus_start(OP_CONNECT, partner, job_buf, 1);
+            hal_bus_start(OP_IF_FREE, partner, job_buf, 1);
         } else if (want_query) {
             job = J_QUERY;
             job_addr = want_query;
@@ -505,10 +525,10 @@ static void host_command(void)
         if (state != S_DIALLING) break;
         t_bus = 0;
         if (new_handshake) {
-            send_to(partner, CMD_ACTIVATE);
+            send_if(OP_IF_BUSY, partner, CMD_ACTIVATE);
             go(S_WAIT_ACK);
         } else {
-            send_to(partner, CMD_ACTIVATE_ACK);
+            send_if(OP_IF_BUSY, partner, CMD_ACTIVATE_ACK);
             hold_ticks = (uint32_t)hold_ms * (1000u / TICK_US);
             go(S_CONNECTED);
             msg('o');
@@ -657,9 +677,14 @@ void core_tick(void)
         if (in_call()) disconnect(); else go_idle();
     }
     if (state == S_DISCONNECT) {
-        if (t_state >= T_DISCONNECT) ended(0);
+        if (t_state >= T_DISCONNECT) {
+            ended(0);
+        } else if (disconn_open && t_state >= T_CROSSING) {
+            disconn_open = false;           /* nothing came: our turn */
+            send_if(OP_IF_BUSY, partner, CMD_DISCONN);
+        }
     } else if (in_call() && !want_connect && job != J_CONNECT && t_bus >= T_BUS_LOST) {
-        send_to(partner, CMD_DISCONN);
+        send_if(OP_IF_BUSY, partner, CMD_DISCONN);
         ended(2);
     }
 }

@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(bench.HERE, '..', 'windows-test'))
 import twi_gemeinsam as g
 import test1_fernschreiber_ruft_karte as t1
 import test2_karte_ruft_fernschreiber as t2
+import test3_ruhezustand as t3
 
 
 class Scripts(unittest.TestCase):
@@ -37,13 +38,13 @@ class Scripts(unittest.TestCase):
                 with test.lock: super().write(d)
         return P(self.bus)
 
-    def script(self, module, name, free, answers, keys):
+    def script(self, module, name, free, answers, keys, **options):
         """keys: function returning the key pressed now"""
         out = io.StringIO(); answers = iter(answers)
         with mock.patch.object(g.serial, 'Serial', self.port), \
              mock.patch.object(builtins, 'input', lambda p='': next(answers)), \
              mock.patch.object(module, 'taste', keys), contextlib.redirect_stdout(out):
-            g.starten(name, name, module.ablauf, free)
+            g.starten(name, name, module.ablauf, free, **options)
         text = out.getvalue()
         path = text.split('Logdatei: ')[1].split('\n')[0]
         with open(path, encoding='utf-8') as f: log = f.read()
@@ -80,6 +81,27 @@ class Scripts(unittest.TestCase):
                 ['0', 'COM9', '', 'S', '25', '9', '33', 'Q', ''], lambda: None)
         self.check_print(); self.assertEqual(self.ext.state, 'off')
         for s in ('Nummer 25: frei (', 'Nummer  9: frei, Leitungskarte', '2 Karte(n)', 'Getrennt von hier', 'kein Fernschreiber', 'Nebenstelle 33: keine Antwort'):
+            self.assertIn(s, text)
+
+    def test_3(self):
+        core = self.bus.core; self.done = False; seen = []
+        def do(f, *a):
+            with self.lock: f(*a)
+        def look(): seen.append((core.sim_status(), core.sim_leds()))
+        def user():
+            time.sleep(6.5); do(look)                           # longer than the link timeout
+            do(self.ext.dial, 105); time.sleep(0.3); do(self.ext.digit, 7)
+            time.sleep(2); do(look); seen.append(self.ext.state)
+            do(core.sim_init); time.sleep(2.5); do(look)        # card restarts
+            self.done = True
+        u = threading.Thread(target=user); u.start()
+        with mock.patch.object(t3, 'WAHLPAUSE', 1):
+            text, log = self.script(t3, 'test3', True, ['5', 'COM9', ''],
+                lambda: 'Q' if self.done else None, mit_baud=False)
+        u.join(); time.sleep(0.2)
+        self.assertEqual(seen, [(0xA0, 0), (0xA0, 0), 'off', (0xA0, 0)])
+        self.assertEqual(core.sim_status(), 0)
+        for s in ('Belegt von Nebenstelle 25', 'Gewaehlt: 7', 'getrennt: von hier. Wieder', 'neu gestartet'):
             self.assertIn(s, text)
 
     def test_text_is_complete(self):

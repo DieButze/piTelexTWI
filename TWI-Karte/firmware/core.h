@@ -14,14 +14,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define FW_VERSION "1"
+#define FW_VERSION "2"
 
 #define TICK_US 250u    /* period of core_tick() */
 
-/* bus operations */
-enum { OP_READ, OP_SEND, OP_CONNECT, OP_BROADCAST };
+/* bus operations; OP_IF_... read the status of the other card first and send
+ * only if it is as required, otherwise the result is BUS_REFUSED */
+enum { OP_READ, OP_SEND, OP_BROADCAST, OP_IF_FREE, OP_IF_BUSY, OP_IF_CONNECTED };
 /* results of bus operations */
-enum { BUS_BUSY, BUS_OK, BUS_NO_ANSWER, BUS_OCCUPIED };
+enum { BUS_BUSY, BUS_OK, BUS_NO_ANSWER, BUS_REFUSED };
 
 /* LEDs */
 #define LED_RED    1u   /* no valid connection to piTelex */

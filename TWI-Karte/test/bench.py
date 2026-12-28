@@ -11,8 +11,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..'))
 
 TICK = 0.00025
-OP_READ, OP_SEND, OP_CONNECT, OP_BROADCAST = range(4)
-BUS_BUSY, BUS_OK, BUS_NO_ANSWER, BUS_OCCUPIED = range(4)
+OP_READ, OP_SEND, OP_BROADCAST, OP_IF_FREE, OP_IF_BUSY, OP_IF_CONNECTED = range(6)
+BUS_BUSY, BUS_OK, BUS_NO_ANSWER, BUS_REFUSED = range(4)
+ALLOWED = {      # required status of the other card
+    OP_IF_FREE: lambda s: s & 0x80,
+    OP_IF_BUSY: lambda s: not s & 0x80,
+    OP_IF_CONNECTED: lambda s: s & 0xA0 == 0x20}
 
 
 def load_core():
@@ -36,6 +40,8 @@ class Extension:
         self.bus, self.addr, self.baud, self.start = bus, addr, baud, start
         self.exchange = exchange
         self.dead = False
+        self.back = None            # time at which a restarting card is ready
+        self.connected_bit = True
         self.log = []
         self.printed = []           # 5 bit codes
         self.levels = []
@@ -44,6 +50,8 @@ class Extension:
 
     def reset(self):
         self.state = 'off'
+        self.blocked = False        # looks busy although there is no connection
+        self.called = False
         self.partner = 0
         self.t0 = 0
         self.last_tx = self.last_rx = 0
@@ -57,8 +65,16 @@ class Extension:
 
     def status(self):
         if self.state == 'off':
+            if self.blocked: return 0x00
             return 0xA0 if self.exchange else 0x80
-        return 0x00
+        if self.state == 'on':
+            return (0x20 if self.connected_bit else 0) | (0x18 if self.called else 0) \
+                | (4 if self.rx else 0) | 2 | (1 if self.tx else 0)
+        return {'reserved': 0x10, 'starting': 0x18}.get(self.state, 0x00)
+
+    def restart(self):
+        """e.g. power dip: no answer for 0.8 s, then free"""
+        self.reset(); self.dead, self.back = True, self.bus.now + 0.8
 
     def receive(self, b):
         self.last_rx = self.bus.now
@@ -67,7 +83,7 @@ class Extension:
         if b == 0xA9: return
         self.log.append(b)
         if 1 <= b <= 0x6E and self.state == 'off':
-            self.partner, self.state = b, 'reserved'
+            self.partner, self.state, self.called = b, 'reserved', True
         elif b == 0xA3 and self.state in ('reserved', 'dial'):
             self.state, self.t0 = 'starting', self.bus.now
         elif b == 0xA5 and self.state == 'dial':
@@ -77,6 +93,8 @@ class Extension:
             self.reset()
         elif b == 0xAC and self.state == 'closing':
             self.reset()
+        elif self.state == 'off' and not self.exchange:
+            self.blocked = True     # flaw of the original firmware
 
     def on(self):
         self.state = 'on'
@@ -84,11 +102,12 @@ class Extension:
 
     # user actions
     def dial(self, addr):
-        def result(r):
+        self.blocked = False
+        def result(r, status=0):
             if r == BUS_OK:
                 self.bus.queue(self.addr, addr, 0xA3)
             else:
-                self.log.append('busy' if r == BUS_OCCUPIED else 'none')
+                self.log.append('busy' if r == BUS_REFUSED else 'none')
                 self.reset()
         self.state, self.partner = 'dial', addr
         self.bus.queue(self.addr, addr, self.addr, connect=True, done=result)
@@ -101,6 +120,7 @@ class Extension:
 
     def tick(self):
         now = self.bus.now
+        if self.back and now >= self.back: self.dead, self.back = False, None
         if self.dead or self.state == 'off': return
         if self.state == 'closing' and now - self.t0 > 4: self.reset(); return
         if self.state == 'starting' and self.start is not None and now - self.t0 >= self.start:
@@ -143,7 +163,7 @@ class Extension:
 
 
 class Bus:
-    """i-Telex bus with our card; one telegram at a time"""
+    """i-Telex bus with our card; one packet at a time"""
     def __init__(self):
         self.now = 0.0
         self.members = {}
@@ -161,7 +181,7 @@ class Bus:
         self.core.sim_init()
 
     def queue(self, src, dst, byte, connect=False, done=None):
-        self.jobs.append((OP_CONNECT if connect else OP_SEND, dst, bytes([byte]), done))
+        self.jobs.append((OP_IF_FREE if connect else OP_SEND, dst, bytes([byte]), done))
 
     def card_op(self, op, addr, data, n):
         self.jobs.append((op, addr, bytes(data[:n]) if n else b'', self.card_done))
@@ -178,8 +198,9 @@ class Bus:
             return
         status = self.core.sim_status() if own else m.status()
         if op == OP_READ: done(BUS_OK, status); return
-        if op == OP_CONNECT and not status & 0x80:
-            done(BUS_OCCUPIED); return
+        if op in ALLOWED and not ALLOWED[op](status):
+            if done: done(BUS_REFUSED, status)
+            return
         if own: self.core.sim_bus_rx(data[0])
         else: m.receive(data[0])
         if done: done(BUS_OK)
@@ -191,7 +212,7 @@ class Bus:
             self.execute(*job)
         if not self.current and self.jobs:
             self.current = self.jobs.pop(0)
-            bits = 40 if self.current[0] == OP_CONNECT else 10 + 9 * max(1, len(self.current[2]))
+            bits = 40 if self.current[0] in ALLOWED else 10 + 9 * max(1, len(self.current[2]))
             self.busy_until = self.now + bits / 30000
         for m in list(self.members.values()): m.tick()
         self.core.sim_tick()

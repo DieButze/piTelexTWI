@@ -1,5 +1,5 @@
 """
-TWI Pi-Telex: gemeinsamer Teil der beiden Testscripts (unabhaengig von piTelex).
+TWI Pi-Telex: gemeinsamer Teil der Testscripts (unabhaengig von piTelex).
 
 Serielle Verbindung zur TWI-Karte, Logdatei, CCITT-2-Code und Testtext.
 Protokoll: siehe doc/txDevTWI.md, Abschnitt 5.
@@ -346,8 +346,8 @@ def baud_fragen():
     return fragen("Geschwindigkeit des Fernschreibers in Baud", '50', wandeln)[1]
 
 
-def starten(name, titel, ablauf, freigeben):
-    """Gemeinsamer Rahmen beider Scripts"""
+def starten(name, titel, ablauf, freigeben, mit_baud=True):
+    """Gemeinsamer Rahmen der Scripts"""
     print(titel)
     print('=' * len(titel))
     log = Log(name)
@@ -357,7 +357,7 @@ def starten(name, titel, ablauf, freigeben):
         nummer, adresse = fragen("Welche Nummer soll die TWI-Karte bekommen (0 bis 9)", '0',
             lambda e: nummer_zu_adresse(e) if len(e) == 1 else None)
         port = port_fragen()
-        bit_us = baud_fragen()
+        bit_us = baud_fragen() if mit_baud else 20000
         log('INFO', "{}; Nummer {} (Busadresse {}), Anschluss {}, Bitlaenge {} us".format(
             titel, nummer, adresse, port, bit_us))
         try:

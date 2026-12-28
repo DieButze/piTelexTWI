@@ -204,8 +204,93 @@ class Robustness(unittest.TestCase):
         r.bus.to_host += b'garbage\xff\n'; r.run(1)
         self.assertEqual(r.bus.core.sim_status(), 0xA0); self.assertEqual(r.dev._state, 0)
 
-    def test_time_broadcast(self):
-        r = Rig(send_time=True); r.run(2); b = r.bus.broadcasts
-        self.assertEqual(len(b), 1); self.assertEqual(b[0][:3], b'clk'); self.assertEqual(len(b[0]), 9)
+
+class PartnerLeaves(unittest.TestCase):
+    """A free terminal card must not get commands, they would block it"""
+    def after_restart(self, r, e, seconds=0.0):
+        e.log.clear(); e.restart(); r.run(seconds)
+        r.send('\x1bZ'); r.run(6)
+        self.assertEqual(e.log, []); self.assertEqual(e.status(), 0x80)
+        self.assertEqual(r.bus.core.sim_status(), 0xA0); self.assertEqual(r.dev._state, 0)
+        r.send('\x1bA', 'O', 'K'); r.run(4)        # still usable
+        self.assertEqual(plain(e.printed)[-2:], 'OK')
+
+    def test_restart_while_connected(self):
+        for wait in (0.1, 1, 6):                # hang up before, after the restart, never
+            r = Rig(main_extensions=['11']); e = Extension(r.bus, 11, start=0.3); r.run(1)
+            r.send('\x1bA'); r.run(2); self.assertEqual(e.status() & 0x20, 0x20)
+            self.after_restart(r, e, wait)
+
+    def test_restart_while_starting(self):
+        for wait in (0.1, 1, 6):
+            r = Rig(main_extensions=['11']); e = Extension(r.bus, 11, start=0.7); r.run(1)
+            r.send('\x1bA'); r.run(0.3); self.assertEqual(e.state, 'starting')
+            self.after_restart(r, e, wait)
+
+    def test_restart_while_dialling(self):
+        for wait in (0.1, 1, 6):
+            r = Rig(main_extensions=['25']); e = Extension(r.bus, 25, start=0.3); r.run(1)
+            e.dial(110); r.run(0.5); e.digit(1); r.run(0.2)
+            self.after_restart(r, e, wait)
+
+    def test_restart_before_activation(self):
+        for new in (False, True):
+            r = Rig(main_extensions=['25'], new_handshake=new)
+            e = Extension(r.bus, 25, start=0.3); r.run(1)
+            e.dial(110); r.run(0.5); e.log.clear(); e.restart(); r.run(1)
+            r.send('\x1bA'); r.run(6)
+            self.assertEqual(e.log, []); self.assertEqual(e.status(), 0x80)
+            self.assertEqual(r.bus.core.sim_status(), 0xA0); self.assertEqual(r.cmds()[-1], 'ST')
+
+    def test_both_disconnect(self):
+        for ticks in range(-12, 13):
+            r = Rig(main_extensions=['11']); e = Extension(r.bus, 11, start=0.2); r.run(1)
+            r.send('\x1bA'); r.run(2)
+            first, second = e.hangup, lambda: r.dev._hangup()
+            if ticks < 0: first, second = second, first
+            first(); r.run(abs(ticks) * TICK); second(); r.run(6)
+            self.assertEqual(e.status(), 0x80, ticks); self.assertEqual(r.bus.core.sim_status(), 0xA0)
+
+    def test_status_without_connected_bit(self):
+        r = Rig(main_extensions=['11']); e = Extension(r.bus, 11, start=0.2); e.connected_bit = False
+        r.run(1); r.send('\x1bA'); r.run(2); r.send('\x1bZ'); r.run(0.5)
+        self.assertEqual(e.log[-1], 0xAA); self.assertEqual(e.status(), 0x80)
+        self.assertEqual(r.bus.core.sim_status(), 0xA0)
+
+
+class Clock(unittest.TestCase):
+    START = time.mktime((2026, 12, 28, 21, 57, 50, 0, 0, -1))
+
+    def broadcasts(self, r, seconds, synced=True):
+        local = time.localtime
+        with mock.patch.object(txDevTWI, 'clock_is_set', lambda: synced), \
+             mock.patch.object(txDevTWI.time, 'localtime', lambda t=None: local(self.START + r.bus.now if t is None else t)):
+            r.run(seconds)
+        return [b[3:] for b in r.bus.broadcasts]
+
+    def test_at_start_of_minute(self):
+        r = Rig(send_time=True)
+        self.assertEqual(self.broadcasts(r, 75), [bytes([26, 12, 28, 21, 58, 1]), bytes([26, 12, 28, 21, 59, 1])])
+
+    def test_not_during_connection(self):
+        r = Rig(send_time=True); e = Extension(r.bus, 25, start=0.3); r.run(1)
+        e.dial(110); r.run(0.5); r.send('\x1bA')
+        self.assertEqual(self.broadcasts(r, 20), [])
+        e.hangup(); self.assertEqual(self.broadcasts(r, 50), [bytes([26, 12, 28, 21, 59, 1])])
+
+    def test_only_if_clock_is_set(self):
+        self.assertEqual(self.broadcasts(Rig(send_time=True), 15, False), [])
+        self.assertEqual(len(self.broadcasts(Rig(send_time='always'), 15, False)), 1)
+        self.assertEqual(self.broadcasts(Rig(), 15), [])
+        for bad in ('immer', 1, None):
+            with self.assertRaises(ValueError): txDevTWI.TelexTWI(send_time=bad)
+
+    def test_clock_is_set(self):
+        for result, wanted in ((0, True), (5, False), (-1, True)):
+            with mock.patch.object(txDevTWI.ctypes, 'CDLL') as lib:
+                lib.return_value.adjtimex.return_value = result
+                self.assertEqual(txDevTWI.clock_is_set(), wanted)
+        with mock.patch.object(txDevTWI.ctypes, 'CDLL', side_effect=OSError):
+            self.assertTrue(txDevTWI.clock_is_set())
 
 if __name__ == '__main__': unittest.main()

@@ -49,7 +49,8 @@
       # seconds from switching on the teleprinter to the first character (outgoing calls)
       "print_delay": 1.5,
 
-      # send date and time to the other cards every minute
+      # send date and time to the other cards every minute, as soon as the clock
+      # has been set by a time server; "always": without checking the clock
       "send_time": false,
       # command for the button on the card, e.g. "ST"; empty: none
       "button_command": ""
