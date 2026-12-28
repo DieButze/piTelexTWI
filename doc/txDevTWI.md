@@ -7,7 +7,7 @@ Mit "TWI Pi-Telex" übernimmt piTelex in einer i-Telex-Anlage die Aufgabe der Et
 
 **Stand: Testversion.** Die TWI-Karte wurde am 28.12.2026 mit Firmware 1 an einer echten Anlage mit den Testscripts aus `TWI-Karte/windows-test` und einem Logikanalysator geprüft (RS232, 50 Baud): Rufe in beide Richtungen und Statusabfragen, während zwei andere Karten verbunden waren. Noch nicht an echter Hardware geprüft: eine eigene Verbindung gleichzeitig mit einer fremden, andere Geschwindigkeiten, die direkte Verbindung zum GPIO und das TWI-Device in piTelex.
 
-**Aktuell ist Firmware 2.** Wer noch Firmware 1 auf der Karte hat, sollte neu flashen: Startete eine Nebenstellenkarte während einer Verbindung neu, z. B. nach einem Spannungseinbruch, blieb sie danach dauerhaft besetzt ([Erklärung](iTelex_TWI_Bus.md#freie-karte-wird-durch-steuerkommandos-blockiert)). Firmware 2 ist mit der Originalfirmware der TW39-Karte simuliert, aber noch nicht an echter Hardware geprüft. Die Version steht in der Logdatei der Testscripts (`v2`) und im Protokoll von piTelex.
+**Aktuell ist Firmware 2.** Wer noch Firmware 1 auf der Karte hat, sollte neu flashen: Startete eine Nebenstellenkarte während einer Verbindung neu, z. B. nach einem Spannungseinbruch, blieb sie danach dauerhaft besetzt ([Erklärung](iTelex_TWI_Bus.md#freie-karte-wird-durch-steuerkommandos-blockiert)). Mit Firmware 2 liefen am 29.12.2026 alle drei Testscripts an einer echten Anlage durch, auch mit einer Nebenstellenkarte, die während der Verbindung gezogen wurde. Die Version steht in der Logdatei der Testscripts (`v2`) und im Protokoll von piTelex.
 
 ## 1. Firmware einspielen
 
@@ -156,6 +156,6 @@ Zeilen aus ASCII-Zeichen: `<Nutzdaten>*<XOR-Prüfsumme, 2 Hexziffern>\n`. Adress
 
 Firmware übersetzen: `make` in `TWI-Karte/firmware` (benötigt avr-gcc). Tests: `python3 -m unittest -v` in `TWI-Karte/test` (benötigt einen C-Compiler; `CC` wählt ihn aus).
 
-Der Bus der i-Telex-Anlage ist in [iTelex_TWI_Bus.md](iTelex_TWI_Bus.md) ausführlich beschrieben, mit Messwerten, Eigenheiten der Originalfirmware und Hinweisen zur Fehlersuche.
+Der Bus der i-Telex-Anlage ist in [iTelex_TWI_Bus.md](iTelex_TWI_Bus.md) vollständig spezifiziert, mit Eigenheiten der vorhandenen Karten und Hinweisen zur Fehlersuche.
 
 Grundlagen: [i-Telex auf SourceForge](https://sourceforge.net/p/itelex/), dort besonders `TWICommSpecification.doc`.
