@@ -2,7 +2,7 @@
 
 Diese Anleitung führt vom leeren Raspberry Pi bis zum ersten Fernschreiben über piTelex. Alle Einstellungen im Einzelnen: [txDevTWI.md](txDevTWI.md)
 
-**Stand: Testversion.** Die TWI-Karte mit Firmware 3 ist an einer echten Anlage geprüft, piTelex mit der Karte bisher nur in der Simulation.
+**Stand: Testversion.** piTelex und die TWI-Karte mit Firmware 3 wurden am 29.12.2026 nach dieser Anleitung an einer echten Anlage in Betrieb genommen und erfolgreich getestet (USB-RS232-Adapter, 50 Baud). Der Ersatz der Ethernetkarte (Schritt 10) ist noch nicht erprobt.
 
 Beispielwerte, bitte an die eigene Anlage anpassen:
 
