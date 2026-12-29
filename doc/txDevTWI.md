@@ -2,7 +2,7 @@
 
 Mit "TWI Pi-Telex" übernimmt piTelex in einer i-Telex-Anlage die Aufgabe der Ethernetkarte.
 
-- **TWI-Karte**: die Hardware am i-Telex-Bus. Verwendet wird der serielle Teil der Karte "TW39 + Seriell" (TW39 "Plus") mit neuer Firmware.
+- **TWI-Karte**: die Hardware am i-Telex-Bus. Verwendet wird der serielle Teil der Karte "TW39 + Seriell" (TW39 "Plus") mit neuer Firmware oder ersatzweise ein [Arduino Nano v3](TWI-Karte_Nano.md).
 - **TWI-Device**: das Modul `txDevTWI.py` in piTelex.
 
 Zum Einstieg: [Schritt für Schritt in Betrieb nehmen](TWI_Inbetriebnahme.md)
@@ -12,6 +12,8 @@ Zum Einstieg: [Schritt für Schritt in Betrieb nehmen](TWI_Inbetriebnahme.md)
 **Aktuell ist Firmware 3.** Neu gegenüber Firmware 2 sind die Anzeige der LEDs und die Funktionen des Tasters ([Kurzanleitung](TWI-Karte_Bedienung.md)). Wer noch Firmware 1 auf der Karte hat, sollte neu flashen: Startete eine Nebenstellenkarte während einer Verbindung neu, z. B. nach einem Spannungseinbruch, blieb sie danach dauerhaft besetzt ([Erklärung](iTelex_TWI_Bus.md#freie-karte-wird-durch-steuerkommandos-blockiert)). Mit Firmware 3 liefen am 29.12.2026 alle drei Testscripts an einer echten Anlage durch. Geprüft wurden auch LEDs, Taster, eine schon vergebene Nummer und eine Nebenstellenkarte, die während der Verbindung kurz gezogen wurde: Sie war danach wieder frei. Am selben Tag wurde auch piTelex mit dem TWI-Device auf einem Raspberry Pi an dieser Anlage in Betrieb genommen und erfolgreich getestet (USB-RS232-Adapter, 50 Baud, [Anleitung](TWI_Inbetriebnahme.md)). Die Version steht in der Logdatei der Testscripts (`v3`) und im Protokoll von piTelex.
 
 ## 1. Firmware einspielen
+
+Dieser Abschnitt und Abschnitt 2 gelten für die i-Telex-Karte. Für den Arduino Nano steht beides mit Schaltplan in [TWI-Karte_Nano.md](TWI-Karte_Nano.md).
 
 Die fertige Datei ist `TWI-Karte/firmware/hex/TWI-Karte_m328p_v2.hex`. Sie ist für den **ATmega328P** auf Platinen **ab Version 2.00** (serieller Teil unten). `v2` steht für die Platine, nicht für die Firmware.
 

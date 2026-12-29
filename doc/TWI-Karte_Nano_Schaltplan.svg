@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" role="img" aria-label="Schaltplan TWI-Karte mit Arduino Nano">
+<style>text{font-family:Arial,Helvetica,sans-serif;font-size:16px;fill:#000}.t{font-size:22px;font-weight:bold}.b{font-weight:bold}.s{font-size:14px}.r{fill:#b00000;font-size:14px}polyline,rect,circle,path{stroke:#000;stroke-width:2;stroke-linejoin:round}polyline{fill:none}</style>
+<rect width="1120" height="760" fill="#fff" style="stroke:none"/>
+<text x="30" y="40" text-anchor="start" class="t">TWI-Karte mit Arduino Nano v3</text>
+<rect x="40" y="110" width="170" height="350" fill="#eef3fa"/>
+<text x="125" y="138" text-anchor="middle" class="b">i-Telex-Bus</text>
+<text x="125" y="158" text-anchor="middle" class="s">Stecker SV9</text>
+<text x="55" y="216" text-anchor="start">+5 V</text>
+<text x="200" y="216" text-anchor="end" class="b">5</text>
+<text x="55" y="296" text-anchor="start">SDA</text>
+<text x="200" y="296" text-anchor="end" class="b">10</text>
+<text x="55" y="346" text-anchor="start">SCL</text>
+<text x="200" y="346" text-anchor="end" class="b">9</text>
+<text x="55" y="416" text-anchor="start">GND</text>
+<text x="200" y="416" text-anchor="end" class="b">7</text>
+<rect x="470" y="110" width="190" height="370" fill="#eef7ee"/>
+<text x="565" y="138" text-anchor="middle" class="b">Arduino Nano v3</text>
+<text x="565" y="158" text-anchor="middle" class="s">ATmega328P, 16 MHz</text>
+<text x="480" y="216" text-anchor="start" class="b">5V</text>
+<text x="480" y="296" text-anchor="start" class="b">A4</text>
+<text x="480" y="346" text-anchor="start" class="b">A5</text>
+<text x="480" y="416" text-anchor="start" class="b">GND</text>
+<text x="650" y="216" text-anchor="end" class="b">D10</text>
+<text x="650" y="266" text-anchor="end" class="b">A1</text>
+<text x="650" y="316" text-anchor="end" class="b">A2</text>
+<text x="650" y="366" text-anchor="end" class="b">A3</text>
+<text x="650" y="436" text-anchor="end" class="b">A0</text>
+<polyline points="210,210 310,210"/>
+<polyline points="346,210 470,210"/>
+<path d="M310 192 L310 228 L346 210 Z" fill="#fff"/>
+<polyline points="338,198 338,192 346,192 346,228 354,228 354,222"/>
+<text x="330" y="178" text-anchor="middle" class="b">D1  1N5819</text>
+<text x="330" y="252" text-anchor="middle" class="s">Ring (Kathode) zum Nano</text>
+<polyline points="210,290 470,290"/>
+<polyline points="210,340 470,340"/>
+<polyline points="210,410 470,410"/>
+<circle cx="340" cy="410" r="4" fill="#000"/>
+<polyline points="340,410 340,424"/>
+<polyline points="326,424 354,424"/>
+<polyline points="331,430 349,430"/>
+<polyline points="336,436 344,436"/>
+<polyline points="660,210 710,210"/>
+<rect x="710" y="201" width="56" height="18" fill="#fff"/>
+<text x="738" y="195" text-anchor="middle" class="s">R1  470 Ω</text>
+<polyline points="766,210 840,210"/>
+<path d="M840 197 L840 223 L866 210 Z" fill="#e02020"/>
+<polyline points="866,197 866,223"/>
+<polyline points="866,210 970,210"/>
+<circle cx="970" cy="210" r="4" fill="#000"/>
+<polyline points="856,195 865,185"/>
+<path d="M867 183 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<polyline points="865,195 874,185"/>
+<path d="M876 183 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<text x="988" y="216" text-anchor="start">H1 rot</text>
+<polyline points="660,260 710,260"/>
+<rect x="710" y="251" width="56" height="18" fill="#fff"/>
+<text x="738" y="245" text-anchor="middle" class="s">R2  470 Ω</text>
+<polyline points="766,260 840,260"/>
+<path d="M840 247 L840 273 L866 260 Z" fill="#f0c000"/>
+<polyline points="866,247 866,273"/>
+<polyline points="866,260 970,260"/>
+<circle cx="970" cy="260" r="4" fill="#000"/>
+<polyline points="856,245 865,235"/>
+<path d="M867 233 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<polyline points="865,245 874,235"/>
+<path d="M876 233 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<text x="988" y="266" text-anchor="start">H2 gelb</text>
+<polyline points="660,310 710,310"/>
+<rect x="710" y="301" width="56" height="18" fill="#fff"/>
+<text x="738" y="295" text-anchor="middle" class="s">R3  470 Ω</text>
+<polyline points="766,310 840,310"/>
+<path d="M840 297 L840 323 L866 310 Z" fill="#20a040"/>
+<polyline points="866,297 866,323"/>
+<polyline points="866,310 970,310"/>
+<circle cx="970" cy="310" r="4" fill="#000"/>
+<polyline points="856,295 865,285"/>
+<path d="M867 283 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<polyline points="865,295 874,285"/>
+<path d="M876 283 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<text x="988" y="316" text-anchor="start">H3 grün</text>
+<polyline points="660,360 710,360"/>
+<rect x="710" y="351" width="56" height="18" fill="#fff"/>
+<text x="738" y="345" text-anchor="middle" class="s">R4  330 Ω</text>
+<polyline points="766,360 840,360"/>
+<path d="M840 347 L840 373 L866 360 Z" fill="#2060e0"/>
+<polyline points="866,347 866,373"/>
+<polyline points="866,360 970,360"/>
+<circle cx="970" cy="360" r="4" fill="#000"/>
+<polyline points="856,345 865,335"/>
+<path d="M867 333 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<polyline points="865,345 874,335"/>
+<path d="M876 333 l-6 1 l5 5 Z" fill="#000" style="stroke-width:1"/>
+<text x="988" y="366" text-anchor="start">H4 blau</text>
+<polyline points="660,430 800,430"/>
+<circle cx="804" cy="430" r="4" fill="#fff"/>
+<circle cx="852" cy="430" r="4" fill="#fff"/>
+<polyline points="800,416 856,416"/>
+<polyline points="828,416 828,402"/>
+<polyline points="818,402 838,402"/>
+<polyline points="856,430 970,430"/>
+<circle cx="970" cy="430" r="4" fill="#000"/>
+<text x="828" y="460" text-anchor="middle" class="s">S1  Taster</text>
+<polyline points="970,210 970,480"/>
+<polyline points="970,480 970,494"/>
+<polyline points="956,494 984,494"/>
+<polyline points="961,500 979,500"/>
+<polyline points="966,506 974,506"/>
+<rect x="515" y="480" width="100" height="34" fill="#ddd"/>
+<text x="565" y="503" text-anchor="middle" class="b">USB</text>
+<polyline points="565,514 565,580"/>
+<text x="580" y="540" text-anchor="start" class="s">USB-Datenkabel</text>
+<text x="580" y="558" text-anchor="start" class="s">mit OTG-Adapter</text>
+<rect x="455" y="580" width="220" height="60" fill="#fbeeee"/>
+<text x="565" y="606" text-anchor="middle" class="b">Raspberry Pi Zero 2 W</text>
+<text x="565" y="627" text-anchor="middle" class="s">Buchse "USB", nicht "PWR IN"</text>
+<text x="40" y="500" text-anchor="start" class="r">Achtung: SV9 führt an den Pins</text>
+<text x="40" y="520" text-anchor="start" class="r">1 bis 4 +12 V. Diese Spannung</text>
+<text x="40" y="540" text-anchor="start" class="r">zerstört den Nano.</text>
+<text x="40" y="680" text-anchor="start" class="s">D1 darf nicht fehlen: Ohne D1 speist der Raspberry Pi bei ausgeschalteter Anlage die +5 V der ganzen Anlage.</text>
+<text x="40" y="704" text-anchor="start" class="s">Keine Pull-up-Widerstände an SDA und SCL: Sie sitzen schon auf der Stromversorgungskarte der Anlage.</text>
+<text x="40" y="728" text-anchor="start" class="s">LEDs: Das lange Bein (Anode) gehört zum Vorwiderstand, das kurze (Kathode) an GND.</text>
+</svg>

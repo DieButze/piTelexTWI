@@ -223,7 +223,8 @@ class Karte:
             return
         self.log('<-Karte', '{:<12} {}'.format(m, erklaeren(m)))
         if m[0] == 'r' and self.adresse:
-            self._konfiguration()       # Karte wurde neu gestartet
+            self.senden('V')            # Karte wurde neu gestartet
+            self._konfiguration()
         if m[0] == 'c' and self.freigeben and m.endswith(',0'):
             self.senden('E1')
         self.meldungen.put(m)

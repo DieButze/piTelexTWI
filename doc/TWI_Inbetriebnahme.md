@@ -22,6 +22,8 @@ Die Ethernetkarte bleibt während der Tests eingebaut und in Betrieb. Erst in Sc
 - USB-RS232-Adapter und Nullmodem-Kabel, dazu ein Adapter von Micro-USB auf USB-A (OTG)
 - PC im selben Netzwerk
 
+Wer die i-Telex-Karte nicht besitzt, kann einen Arduino Nano v3 verwenden: [Aufbau mit Schaltplan](TWI-Karte_Nano.md). RS232-Adapter und Nullmodem-Kabel entfallen dann.
+
 Der USB-Adapter ist für den Anfang am einfachsten, weil die Karte unverändert bleibt. Auf den direkten Anschluss am GPIO lässt sich später umstellen, siehe [Verbindung zum Raspberry Pi](txDevTWI.md#2-verbindung-zum-raspberry-pi).
 
 ## 2. SD-Karte vorbereiten

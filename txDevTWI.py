@@ -481,6 +481,7 @@ class TelexTWI(txBase.TelexBase):
         elif cmd == 'r':   # card has been restarted or has missed us
             l.info("TWI-Karte requests configuration")
             self._ended()
+            self._send('V')     # may be lost if opening the port has reset the card
             self._configure()
 
         elif cmd == 'c':   # result of configuration

@@ -1,9 +1,12 @@
 /* TWI Pi-Telex - firmware of the TWI-Karte, ATmega328P part.
  *
- * Runs on the serial interface of the i-Telex card "TW39 + Seriell"
- * (TW39 "Plus"), crystal 6.144 MHz.  License: GPL3
+ * Runs on
+ * - the serial interface of the i-Telex card "TW39 + Seriell" (TW39 "Plus"),
+ *   from version 2.0 on (serial part at the bottom), crystal 6.144 MHz
+ * - an Arduino Nano v3, 16 MHz, compiled with -DNANO, see
+ *   doc/TWI-Karte_Nano.md. The pins are the same.
  *
- * For cards from version 2.0 on (serial part at the bottom).
+ * License: GPL3
  */
 #include <avr/interrupt.h>
 #include <avr/io.h>
@@ -245,7 +248,19 @@ uint8_t hal_bus_result(uint8_t *status)
 
 /* --- rest ------------------------------------------------------------ */
 
+#ifdef NANO
+/* 16 MHz: 250 us don't fit into the 8 bit timer */
+ISR(TIMER1_COMPA_vect) { ticks++; }
+
+/* Some boot loaders of the Nano hang after a watchdog reset. So the watchdog
+ * triggers an interrupt which restarts the firmware only. */
+ISR(WDT_vect, ISR_NAKED)
+{
+    __asm__ __volatile__ ("jmp 0");
+}
+#else
 ISR(TIMER0_COMPA_vect) { ticks++; }
+#endif
 
 void hal_lock(void) { cli(); }
 void hal_unlock(void) { sei(); }
@@ -268,11 +283,23 @@ int main(void)
     uint16_t done = 0, now;
 
     MCUSR = 0;
+#ifdef NANO
+    cli();                          /* see WDT_vect */
+    wdt_reset();
+    WDTCSR = _BV(WDCE) | _BV(WDE);
+    WDTCSR = _BV(WDIE) | _BV(WDP2) | _BV(WDP1);     /* 1 s, no reset */
+
+    /* pull-ups for all unused inputs; PB5: LED on the Nano, off */
+    PORTB = 0x1B;
+    DDRB |= _BV(5);
+    PORTD = 0xF8;
+#else
     wdt_enable(WDTO_1S);
 
     /* pull-ups for all unused inputs of port B; the SW-TWI lines of the
      * EEPROM (PB0, PD7) have external ones */
     PORTB = 0x3A;
+#endif
     RED_DDR |= _BV(RED_BIT);
     YEL_DDR |= _BV(YEL_BIT);
     GRN_DDR |= _BV(GRN_BIT);
@@ -282,15 +309,26 @@ int main(void)
     RTS_PORT &= (uint8_t)~_BV(RTS_BIT);
 
     PORTD |= _BV(0);                /* RxD must not float */
+#ifdef NANO
+    UBRR0 = 25;                     /* 38461 baud, +0.2 % */
+#else
     UBRR0 = F_CPU / 16 / BAUD - 1;  /* 9, exact */
+#endif
     UCSR0A = 0;
     UCSR0C = _BV(UCSZ01) | _BV(UCSZ00);
     UCSR0B = _BV(RXCIE0) | _BV(RXEN0) | _BV(TXEN0);
 
+#ifdef NANO
+    TCCR1A = 0;
+    TCCR1B = _BV(WGM12) | _BV(CS11);    /* / 8 */
+    OCR1A = F_CPU / 8 / (1000000UL / TICK_US) - 1;
+    TIMSK1 = _BV(OCIE1A);
+#else
     TCCR0A = _BV(WGM01);
     TCCR0B = _BV(CS01);             /* / 8 */
     OCR0A = F_CPU / 8 / (1000000UL / TICK_US) - 1;
     TIMSK0 = _BV(OCIE0A);
+#endif
 
     twi_init();
     sei();
