@@ -5,9 +5,11 @@ Mit "TWI Pi-Telex" übernimmt piTelex in einer i-Telex-Anlage die Aufgabe der Et
 - **TWI-Karte**: die Hardware am i-Telex-Bus. Verwendet wird der serielle Teil der Karte "TW39 + Seriell" (TW39 "Plus") mit neuer Firmware.
 - **TWI-Device**: das Modul `txDevTWI.py` in piTelex.
 
+Zum Einstieg: [Schritt für Schritt in Betrieb nehmen](TWI_Inbetriebnahme.md)
+
 **Stand: Testversion.** Die TWI-Karte wurde am 28.12.2026 mit Firmware 1 an einer echten Anlage mit den Testscripts aus `TWI-Karte/windows-test` und einem Logikanalysator geprüft (RS232, 50 Baud): Rufe in beide Richtungen und Statusabfragen, während zwei andere Karten verbunden waren. Noch nicht an echter Hardware geprüft: eine eigene Verbindung gleichzeitig mit einer fremden, andere Geschwindigkeiten, die direkte Verbindung zum GPIO und das TWI-Device in piTelex.
 
-**Aktuell ist Firmware 3.** Neu gegenüber Firmware 2 sind die Anzeige der LEDs und die Funktionen des Tasters ([Kurzanleitung](TWI-Karte_Bedienung.md)); beides ist noch nicht an echter Hardware geprüft. Wer noch Firmware 1 auf der Karte hat, sollte neu flashen: Startete eine Nebenstellenkarte während einer Verbindung neu, z. B. nach einem Spannungseinbruch, blieb sie danach dauerhaft besetzt ([Erklärung](iTelex_TWI_Bus.md#freie-karte-wird-durch-steuerkommandos-blockiert)). Mit Firmware 2 liefen am 29.12.2026 alle drei Testscripts an einer echten Anlage durch, auch mit einer Nebenstellenkarte, die während der Verbindung gezogen wurde. Die Version steht in der Logdatei der Testscripts (`v3`) und im Protokoll von piTelex.
+**Aktuell ist Firmware 3.** Neu gegenüber Firmware 2 sind die Anzeige der LEDs und die Funktionen des Tasters ([Kurzanleitung](TWI-Karte_Bedienung.md)). Wer noch Firmware 1 auf der Karte hat, sollte neu flashen: Startete eine Nebenstellenkarte während einer Verbindung neu, z. B. nach einem Spannungseinbruch, blieb sie danach dauerhaft besetzt ([Erklärung](iTelex_TWI_Bus.md#freie-karte-wird-durch-steuerkommandos-blockiert)). Mit Firmware 3 liefen am 29.12.2026 alle drei Testscripts an einer echten Anlage durch. Geprüft wurden auch LEDs, Taster, eine schon vergebene Nummer und eine Nebenstellenkarte, die während der Verbindung kurz gezogen wurde: Sie war danach wieder frei. Noch offen sind die Funktionen, die piTelex selbst brauchen, z. B. die Testseite. Die Version steht in der Logdatei der Testscripts (`v3`) und im Protokoll von piTelex.
 
 ## 1. Firmware einspielen
 
@@ -50,13 +52,15 @@ Einrichten auf dem Zero 2 W: Mit `raspi-config` die serielle Schnittstelle einsc
 
 ### Karte ohne piTelex prüfen
 
-Für Windows liegen in `TWI-Karte/windows-test` drei Scripts. Sie brauchen Python und pyserial (`py -m pip install pyserial`), fragen Nummer und Anschluss ab und schreiben eine Logdatei in den Unterordner `log`.
+Für Windows liegen in `TWI-Karte/windows-test` drei Scripts, die ohne piTelex laufen. Sie brauchen Python und pyserial (`py -m pip install pyserial`), fragen Nummer und Anschluss ab und schreiben eine Logdatei in den Unterordner `log`.
 
 |Script|Zweck|
 |---|---|
 |`test1_fernschreiber_ruft_karte.py`|Fernschreiber ruft die Karte, der Testtext wird gedruckt|
 |`test2_karte_ruft_fernschreiber.py`|Bus absuchen, Fernschreiber anrufen, Testtext drucken|
 |`test3_ruhezustand.py`|Karte konfigurieren und frei halten, als wäre piTelex angeschlossen: alle LEDs aus, Status `A0`. Ein kurzer Druck auf den Taster sperrt die Karte und gibt sie wieder frei. Anrufer werden angezeigt und nach 10 s ohne Ziffer getrennt.|
+
+Ein viertes Script, `test4_anruf_von_aussen.py`, prüft piTelex selbst: Es ruft über das Netzwerk an wie eine i-Telex-Gegenstelle ([Anleitung](TWI_Inbetriebnahme.md#8-testen)).
 
 Test 3 muss laufen, solange die Karte im Ruhezustand bleiben soll. Ohne Lebenszeichen vom Rechner sperrt sie sich nach 5 Sekunden, genauso wie bei einem Ausfall von piTelex.
 

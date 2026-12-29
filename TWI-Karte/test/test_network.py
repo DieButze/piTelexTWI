@@ -3,14 +3,23 @@ Real time test of the whole chain: network client -> i-Telex server of piTelex
 -> MCP -> TWI-Device -> firmware logic -> simulated teleprinter. No access to
 the internet; only a local port is used.
 """
-import socket, threading, time, unittest
+import builtins, contextlib, io, os, socket, sys, threading, time, unittest
+from unittest import mock
 import bench
+sys.path.insert(0, os.path.join(bench.HERE, '..', 'windows-test'))
+import test4_anruf_von_aussen as t4
 import txCode, txDevITelexClient, txDevITelexSrv, txDevMCP, txDevTWI
 from test_twi import code, plain
 
 
 def net_code(text):     # bits are sent in reverse order on the network
     return bytes(txCode.BaudotMurrayCode(flip_bits=True).encodeA2BM(text))
+
+
+class NoLog:            # parallel tests would share one log file
+    pfad = '-'
+    def __init__(self, name): pass
+    def __call__(self, art, text): pass
 
 
 class Local(socket.socket):
@@ -91,6 +100,41 @@ class Network(unittest.TestCase):
         self.e25.state = 'on'; self.e25.partner = 50
         self.assertIn(b'\x04\x03occ', self.call(25))
         self.assertEqual(self.e25.log, [])
+
+    def script(self, *answers):
+        out = io.StringIO(); it = iter(('127.0.0.1', str(self.port), *answers, 'Q'))
+        with mock.patch.object(builtins, 'input', lambda p='': next(it)), \
+             mock.patch.object(t4, 'taste', lambda: None), mock.patch.object(t4, 'Log', NoLog), \
+             contextlib.redirect_stdout(out):
+            t4.main()
+        return out.getvalue()
+
+    def test_windows_script(self):
+        def answer():
+            end = time.monotonic() + 25
+            while 9 not in self.e11.printed and time.monotonic() < end: time.sleep(0.1)
+            self.e11.type(code('54310 RBHOEL D'))
+        t = threading.Thread(target=answer); t.start()
+        with mock.patch.object(t4, 'STILLE', 6): text = self.script('')
+        t.join(); time.sleep(3)
+        self.assertRegex(plain(self.e11.printed), r'TEST VON AUSSEN \d\d\.\d\d\.\d{4} \d\d:\d\d\r\n(RY){5}')
+        self.assertIn('54310 RBHOEL D', text); self.assertIn('Getrennt von hier', text)
+        self.assertEqual(self.e11.state, 'off')
+
+    def test_windows_script_rejected(self):
+        text = self.script('30'); self.assertIn("Abgewiesen mit 'na'", text)
+        self.dev._button_pressed('lock'); time.sleep(0.5)
+        for ext in ('', '25'): self.assertIn("Abgewiesen mit 'abs'", self.script(ext))
+        self.dev._button_pressed('lock'); time.sleep(0.5)
+        self.e11.state = 'on'; self.e11.partner = 50
+        self.assertIn("Abgewiesen mit 'occ'", self.script(''))
+
+    def test_command_line(self):
+        self.e25.dial(110); time.sleep(0.5)
+        for d in (0, 0, 9): self.e25.digit(d); time.sleep(0.1)
+        time.sleep(18); self.e25.type(code('EXIT\r\n')); time.sleep(6)
+        self.assertIn('PITELEX-CLI', plain(self.e25.printed))
+        self.assertEqual(self.e25.state, 'off')
 
     def test_outgoing(self):
         with socket.socket() as srv:
