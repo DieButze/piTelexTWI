@@ -1,5 +1,14 @@
 # Changes since release 2025-06
 
+### New module "TWI" (test version)
+"TWI Pi-Telex": piTelex takes the place of the Ethernet card in an i-Telex system.<br>
+See [txDevTWI.md](txDevTWI.md)
+
+### Configurable start time of the teleprinter
+* Module: MCP
+* Description:
+  New parameter `printer_start_timeout` (seconds, default 5 as before).
+
 ### Fix software WRU response
 * Module: MCP
 * Description:

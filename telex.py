@@ -193,6 +193,11 @@ def init():
             serial = txDevRPiTTY.TelexRPiTTY(**dev_param)
             DEVICES.append(serial)
 
+        elif dev_param['type'] == 'TWI':
+            import txDevTWI
+            serial = txDevTWI.TelexTWI(**dev_param)
+            DEVICES.append(serial)
+
         elif dev_param['type'] == 'RPiCtrl':
             import txDevRPiCtrl
             ctrl = txDevRPiCtrl.TelexRPiCtrl(**dev_param)

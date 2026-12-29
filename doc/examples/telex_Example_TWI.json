@@ -1,0 +1,67 @@
+# Configuration example for piTelex
+#
+# Module type "TWI" (TWI-Device of the project "TWI Pi-Telex")
+# Connects piTelex to the bus of an i-Telex system in place of the Ethernet card.
+# Requirements: TWI-Karte (see doc/txDevTWI.md), pyserial
+#
+# Only "type", "enable", "portname" and "main_extensions" are really needed. All
+# other parameters are shown with their default or with an example value.
+{
+  # seconds to wait for a teleprinter to start (default 5)
+  "printer_start_timeout": 15,
+  # false: calls are refused if the teleprinter doesn't start
+  "continue_with_no_printer": false,
+
+  "devices": {
+    "TWI": {
+      "type": "TWI",
+      "enable": true,
+
+      # GPIO: "/dev/serial0", USB adapter: "/dev/ttyUSB0" or better "/dev/serial/by-id/..."
+      "portname": "/dev/serial0",
+
+      # own extension number, one digit; every TWI-Karte or Ethernet card needs its own
+      "number": "0",
+
+      # main extensions for incoming calls; a single one or several
+      "main_extensions": ["11", "12", "25"],
+      # "rotate": next call goes to the next extension; "first": always the first free one
+      "main_selection": "rotate",
+
+      # direct dialling from outside
+      "direct_dial": true,
+      "direct_dial_allowed": ["11", "20-29"],   # empty list: all
+      "direct_dial_map": {"1": "25"},           # caller dials 1 -> extension 25
+      "direct_dial_fallback": false,            # true: use main extension if busy or absent
+
+      # speed and code: 0=ITA2, 1=USTTY, 2=MKT2 (cyrillic), 3=Zuse
+      "baudrate": 50,
+      "coding": 0,
+      # exceptions for single extensions or ranges
+      "extensions": {
+        "70-78": {"baudrate": 75},
+        "19": {"baudrate": 100},
+        "45": {"baudrate": 45.45, "coding": 1}
+      },
+
+      # "new internal bus protocol", needs firmware 450 (serial card: 549) in ALL cards
+      "new_handshake": false,
+      # seconds from switching on the teleprinter to the first character (outgoing calls)
+      "print_delay": 1.5,
+
+      # send date and time to the other cards every minute, as soon as the clock
+      # has been set by a time server; "always": without checking the clock
+      "send_time": false,
+      # command for the button on the card, e.g. "ST"; empty: none
+      "button_command": ""
+    },
+
+    "i-Telex": {
+      "type": "i-Telex",
+      "enable": true,
+      "port": 2342,
+      "tns_dynip_number": 0,
+      "tns_pin": 12345
+    }
+  }
+}

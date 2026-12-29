@@ -112,6 +112,19 @@
 
     ###########################################################################
 
+    # Module type "TWI": connection to the bus of an i-Telex system in place of
+    # its Ethernet card. All parameters: doc/examples/telex_Example_TWI.json
+    "TWI": {
+      "type": "TWI",
+      "enable": false,
+      "portname": "/dev/serial0",
+      "number": "0",                  # own extension number, one digit
+      "main_extensions": ["11"],      # called one after the other if several
+      "main_selection": "rotate"
+    },
+
+    ###########################################################################
+
     "log": {
       "type": "log",
       "enable": true,

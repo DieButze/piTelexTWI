@@ -88,7 +88,7 @@ class TelexMCP(txBase.TelexBase):
         self._wd = Watchdog()
         self._wd.init('ACTIVE', self._stop_watchdog_callback, ACTIVE_TIMEOUT)
         self._wd.init('DIAL', self._dial_watchdog_callback, self._dial_timeout, DIAL_TIMEOUT)
-        self._wd.init('PRINTER', self._printer_start_watchdog_callback, 5)
+        self._wd.init('PRINTER', self._printer_start_watchdog_callback, params.get('printer_start_timeout', 5))
         self._wd.init('POWER', self._power_watchdog_callback, self._power_off_delay)
         self._wd.init('WRU', self._WRU_watchdog_callback, 2)
         #self._wd.init('WELCOME', self._welcome_watchdog_callback, 1)
