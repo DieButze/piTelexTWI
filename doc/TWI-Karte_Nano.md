@@ -10,13 +10,13 @@ Wer die i-Telex-Karte "TW39 + Seriell" nicht besitzt, kann die TWI-Karte mit ein
 |---|---|
 |Arduino Nano v3 oder Nachbau|**ATmega328P, 5 V, 16 MHz**. Nicht geeignet: Ausführungen mit ATmega168, Nano Every, Nano 33, Nano ESP32|
 |D1|Schottky-Diode 1N5819 (oder 1N5817, 1N5818)|
-|R1, R2, R3|470 Ω|
-|R4|330 Ω|
+|R1, R2, R3 (rot, gelb, grün)|270 Ω|
+|R4 (blau)|1,5 kΩ|
 |H1 bis H4|LED rot, gelb, grün, blau|
 |S1|Taster, Schließer|
 |Kabel|USB-**Daten**kabel passend zum Nano, am Zero 2 W dazu ein OTG-Adapter|
 
-Die Widerstände ergeben etwa 5 mA je LED. Sehr helle LEDs vertragen auch größere Werte, z. B. 2,2 kΩ. LEDs und Taster dürfen entfallen, die Karte arbeitet auch ohne sie.
+Die Vorwiderstände haben dieselben Werte wie auf den anderen i-Telex-Karten. Je nach LED fließen damit etwa 10 mA bei Rot, Gelb und Grün und etwa 1 mA bei Blau. LEDs und Taster dürfen entfallen, die Karte arbeitet auch ohne sie.
 
 ## 2. Schaltplan
 

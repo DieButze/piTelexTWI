@@ -41,7 +41,7 @@
 <polyline points="336,436 344,436"/>
 <polyline points="660,210 710,210"/>
 <rect x="710" y="201" width="56" height="18" fill="#fff"/>
-<text x="738" y="195" text-anchor="middle" class="s">R1  470 Ω</text>
+<text x="738" y="195" text-anchor="middle" class="s">R1  270 Ω</text>
 <polyline points="766,210 840,210"/>
 <path d="M840 197 L840 223 L866 210 Z" fill="#e02020"/>
 <polyline points="866,197 866,223"/>
@@ -54,7 +54,7 @@
 <text x="988" y="216" text-anchor="start">H1 rot</text>
 <polyline points="660,260 710,260"/>
 <rect x="710" y="251" width="56" height="18" fill="#fff"/>
-<text x="738" y="245" text-anchor="middle" class="s">R2  470 Ω</text>
+<text x="738" y="245" text-anchor="middle" class="s">R2  270 Ω</text>
 <polyline points="766,260 840,260"/>
 <path d="M840 247 L840 273 L866 260 Z" fill="#f0c000"/>
 <polyline points="866,247 866,273"/>
@@ -67,7 +67,7 @@
 <text x="988" y="266" text-anchor="start">H2 gelb</text>
 <polyline points="660,310 710,310"/>
 <rect x="710" y="301" width="56" height="18" fill="#fff"/>
-<text x="738" y="295" text-anchor="middle" class="s">R3  470 Ω</text>
+<text x="738" y="295" text-anchor="middle" class="s">R3  270 Ω</text>
 <polyline points="766,310 840,310"/>
 <path d="M840 297 L840 323 L866 310 Z" fill="#20a040"/>
 <polyline points="866,297 866,323"/>
@@ -80,7 +80,7 @@
 <text x="988" y="316" text-anchor="start">H3 grün</text>
 <polyline points="660,360 710,360"/>
 <rect x="710" y="351" width="56" height="18" fill="#fff"/>
-<text x="738" y="345" text-anchor="middle" class="s">R4  330 Ω</text>
+<text x="738" y="345" text-anchor="middle" class="s">R4  1,5 kΩ</text>
 <polyline points="766,360 840,360"/>
 <path d="M840 347 L840 373 L866 360 Z" fill="#2060e0"/>
 <polyline points="866,347 866,373"/>
