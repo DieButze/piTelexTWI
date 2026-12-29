@@ -151,7 +151,7 @@ Zeilen aus ASCII-Zeichen: `<Nutzdaten>*<XOR-Prüfsumme, 2 Hexziffern>\n`. Adress
 
 ## 6. Entwicklung
 
-Firmware übersetzen: `make` in `TWI-Karte/firmware` (benötigt avr-gcc). Tests: `python3 -m unittest -v` in `TWI-Karte/test` (benötigt einen C-Compiler; `CC` wählt ihn aus).
+Aufbau, Werkzeuge, Prüfungen und Entscheidungen: [TWI_Entwicklung.md](TWI_Entwicklung.md). Offene Tests an echter Hardware: [TWI_Testliste.md](TWI_Testliste.md)
 
 Der Bus der i-Telex-Anlage ist in [iTelex_TWI_Bus.md](iTelex_TWI_Bus.md) vollständig spezifiziert, mit Eigenheiten der vorhandenen Karten und Hinweisen zur Fehlersuche.
 
