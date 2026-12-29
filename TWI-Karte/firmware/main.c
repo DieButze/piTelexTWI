@@ -1,10 +1,9 @@
-/* TWI Pi-Telex - firmware of the TWI-Karte, ATmega168P / ATmega328P part.
+/* TWI Pi-Telex - firmware of the TWI-Karte, ATmega328P part.
  *
  * Runs on the serial interface of the i-Telex card "TW39 + Seriell"
  * (TW39 "Plus"), crystal 6.144 MHz.  License: GPL3
  *
- * PLATINE=21: cards from version 2.0 on (serial part at the bottom)
- * PLATINE=13: cards version 1.3 to 1.5  (serial part at the top)
+ * For cards from version 2.0 on (serial part at the bottom).
  */
 #include <avr/interrupt.h>
 #include <avr/io.h>
@@ -16,13 +15,9 @@
 #ifndef F_CPU
 #define F_CPU 6144000UL
 #endif
-#ifndef PLATINE
-#define PLATINE 21
-#endif
 #define BAUD 38400UL
 #define BUS_HZ 30000UL
 
-#if PLATINE >= 21
 #define RED_PORT PORTB
 #define RED_DDR  DDRB
 #define RED_BIT  2
@@ -41,26 +36,6 @@
 #define RTS_PORT PORTD
 #define RTS_DDR  DDRD
 #define RTS_BIT  2
-#else
-#define RED_PORT PORTC
-#define RED_DDR  DDRC
-#define RED_BIT  2
-#define YEL_PORT PORTC
-#define YEL_DDR  DDRC
-#define YEL_BIT  3
-#define GRN_PORT PORTD
-#define GRN_DDR  DDRD
-#define GRN_BIT  3
-#define BLU_PORT PORTD
-#define BLU_DDR  DDRD
-#define BLU_BIT  4
-#define KEY_PORT PORTD
-#define KEY_PIN  PIND
-#define KEY_BIT  2
-#define RTS_PORT PORTB
-#define RTS_DDR  DDRB
-#define RTS_BIT  1
-#endif
 
 /* --- UART ------------------------------------------------------------ */
 
@@ -291,7 +266,6 @@ void hal_led(uint8_t m)
 int main(void)
 {
     uint16_t done = 0, now;
-    uint8_t key = 0;
 
     MCUSR = 0;
     wdt_enable(WDTO_1S);
@@ -335,9 +309,7 @@ int main(void)
         if (done != now) {
             done++;
             core_tick();
-            /* button: 20 ms debounce, report once per push */
-            if (KEY_PIN & _BV(KEY_BIT)) key = 0;
-            else if (key < 80 && ++key == 80) core_button();
+            core_key(!(KEY_PIN & _BV(KEY_BIT)));
         }
         core_poll();
     }

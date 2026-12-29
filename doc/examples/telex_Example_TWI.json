@@ -52,8 +52,11 @@
       # send date and time to the other cards every minute, as soon as the clock
       # has been set by a time server; "always": without checking the clock
       "send_time": false,
-      # command for the button on the card, e.g. "ST"; empty: none
-      "button_command": ""
+      # button on the card, pushed shortly / at least 0.8 s: "lock" locks and
+      # unlocks the line, "testpage" prints a test page on the main extension,
+      # "" does nothing, anything else is a piTelex command, e.g. "ST"
+      "button_short": "lock",
+      "button_long": "testpage"
     },
 
     "i-Telex": {

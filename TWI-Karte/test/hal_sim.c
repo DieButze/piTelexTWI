@@ -17,6 +17,7 @@ API int sim_leds(void) { return leds; }
 API void sim_init(void) { core_init(); }
 API void sim_tick(void) { core_tick(); }
 API void sim_poll(void) { core_poll(); }
+API void sim_key(int down) { core_key(down); }
 API void sim_host(int c) { core_host_byte((uint8_t)c); }
 API void sim_bus_rx(int b) { core_bus_rx((uint8_t)b); }
 API int sim_status(void) { return core_status(); }

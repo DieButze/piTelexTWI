@@ -8,6 +8,9 @@ laufen, denn ohne Lebenszeichen sperrt sich die Karte nach 5 Sekunden.
 Wird die Karte angerufen, zeigt das Script die gewaehlten Ziffern und trennt
 wieder, wie piTelex bei einem nicht erreichbaren Teilnehmer.
 
+Der Taster der Karte wirkt wie mit piTelex: Ein kurzer Druck sperrt die Karte
+(blaue LED) und gibt sie wieder frei. Ein langer Druck wird nur angezeigt.
+
 Start unter Windows:  py test3_ruhezustand.py
 """
 import time
@@ -23,7 +26,8 @@ def ablauf(karte, log, bit_us):
 
     print("Die Karte wird jetzt im Ruhezustand gehalten, bis Q gedrueckt wird:\n"
           "  - alle LEDs sind aus\n"
-          "  - andere Karten sehen sie als freie Leitungskarte (Status A0)\n\n"
+          "  - andere Karten sehen sie als freie Leitungskarte (Status A0)\n"
+          "Kurzer Druck auf den Taster der Karte: sperren und freigeben.\n\n"
           "Tasten:  X = Anrufer trennen   Q = Ende\n")
     melden("Ruhezustand")
     ziffern = ''
@@ -48,14 +52,20 @@ def ablauf(karte, log, bit_us):
                 frist = None
                 melden("Die Karte wurde neu gestartet und wird neu konfiguriert")
             elif m[0] == 'c':
-                melden("Wieder im Ruhezustand" if m.endswith(',0') else
+                melden(("Wieder im Ruhezustand" if karte.freigeben else
+                        "Weiterhin gesperrt") if m.endswith(',0') else
                        "Die Nummer benutzt jetzt eine andere Karte, die TWI-Karte ist gesperrt")
             elif m[0] == 'p':
-                melden("Taster an der Karte gedrueckt")
+                melden(erklaeren(m))
+                if m != 'p1' and frist is None:
+                    karte.freigeben = not karte.freigeben
+                    karte.senden('E1' if karte.freigeben else 'E0')
+                    melden("Freigegeben, wieder im Ruhezustand" if karte.freigeben else
+                           "Gesperrt: blaue LED an, fuer andere besetzt")
 
         t = taste()
         if t == 'Q':
-            print("\nDie Karte wird gesperrt: rote LED an, fuer andere besetzt.")
+            print("\nDie Karte wird gesperrt und ist fuer andere besetzt: blaue LED an,\nnach 5 Sekunden die rote.")
             return
         if frist and (t == 'X' or time.monotonic() > frist):
             frist = None

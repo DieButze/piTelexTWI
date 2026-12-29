@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define FW_VERSION "2"
+#define FW_VERSION "3"
 
 #define TICK_US 250u    /* period of core_tick() */
 
@@ -24,18 +24,18 @@ enum { OP_READ, OP_SEND, OP_BROADCAST, OP_IF_FREE, OP_IF_BUSY, OP_IF_CONNECTED }
 /* results of bus operations */
 enum { BUS_BUSY, BUS_OK, BUS_NO_ANSWER, BUS_REFUSED };
 
-/* LEDs */
-#define LED_RED    1u   /* no valid connection to piTelex */
-#define LED_YELLOW 2u   /* dialling / call being set up */
-#define LED_GREEN  4u   /* connection established */
-#define LED_BLUE   8u   /* space level on the line */
+/* LEDs, see show_leds() */
+#define LED_RED    1u
+#define LED_YELLOW 2u
+#define LED_GREEN  4u
+#define LED_BLUE   8u
 
 /* --- implemented by core.c ------------------------------------------- */
 void core_init(void);
 void core_tick(void);               /* every TICK_US, main context */
 void core_poll(void);               /* as often as possible, main context */
 void core_host_byte(uint8_t c);     /* byte from piTelex, main context */
-void core_button(void);
+void core_key(bool down);           /* button, every TICK_US, main context */
 void core_bus_rx(uint8_t b);        /* byte from bus, interrupt context */
 uint8_t core_status(void);          /* status byte for bus, interrupt context */
 

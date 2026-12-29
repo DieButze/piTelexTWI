@@ -173,6 +173,7 @@ class Bus:
         self.to_host = bytearray()
         self.broadcasts = []
         self.alive = True
+        self.key = False            # button on the card
         self.core = load_core()
         self._u = ctypes.CFUNCTYPE(None, ctypes.c_int)(lambda c: self.to_host.append(c))
         self._s = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_int,
@@ -215,7 +216,7 @@ class Bus:
             bits = 40 if self.current[0] in ALLOWED else 10 + 9 * max(1, len(self.current[2]))
             self.busy_until = self.now + bits / 30000
         for m in list(self.members.values()): m.tick()
-        self.core.sim_tick()
+        self.core.sim_tick(); self.core.sim_key(self.key)
         self.core.sim_poll(); self.core.sim_poll()
 
 

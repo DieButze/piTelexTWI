@@ -39,6 +39,11 @@
 #define T_CROSSING   MS(50)
 #define T_HOST_LOST  MS(5000)
 #define T_BUFFER     MS(400)
+#define T_LAMP       MS(250)
+#define T_KEY        MS(20)     /* debounce */
+#define T_KEY_LONG   MS(800)    /* as on the Ethernet card */
+#define T_BLINK      MS(1400)
+#define T_BLINK_ON   MS(200)
 
 typedef enum {
     S_OFF,          /* not available for others */
@@ -53,6 +58,8 @@ typedef enum {
 
 static state_t state;
 static bool enabled, configured, new_handshake, host_ok;
+static bool duplicate;              /* our number is used by another card */
+static bool called_out;             /* we have called the extension */
 static uint8_t own_addr, partner;
 static uint16_t hold_ms;
 
@@ -81,7 +88,8 @@ static uint8_t want_query;
 static uint8_t time_buf[9];
 
 /* timers, count up in ticks and saturate */
-static uint16_t t_bus, t_host, t_sent, t_state, t_buffer;
+static uint16_t t_bus, t_host, t_sent, t_state, t_buffer, t_on;
+static uint16_t blink;
 static uint32_t hold_ticks;
 
 /* serialiser */
@@ -169,15 +177,32 @@ static void set_status(void)
     hal_unlock();
 }
 
+static bool in_call(void) { return state >= S_RESERVED; }
+
+/* Same meaning as on the original terminal cards (TW39, ED1000):
+ * yellow - extension is calling, green - extension is being called; the other
+ * one of the two flickers when the extension types, blue when it prints.
+ * red + green: printer is starting; blue: locked; red blinks: number in use.
+ * Only steady red is our own: no connection to piTelex. */
 static void show_leds(void)
 {
     uint8_t m = 0;
-    if (!host_ok || !configured) m |= LED_RED;
-    if (state == S_CONNECTED) {
-        m |= LED_GREEN;
-        if (!tx_mark || !rx_mark) m |= LED_BLUE;
-    } else if (state > S_FREE) {
-        m |= LED_YELLOW;
+    if (t_on < 4 * T_LAMP) {                /* lamp test */
+        hal_led((uint8_t)(1u << (t_on / T_LAMP)));
+        return;
+    }
+    if (!host_ok || !configured) {
+        if (!(host_ok && duplicate) || blink < T_BLINK_ON) m |= LED_RED;
+    } else if (state == S_OFF) {
+        m |= LED_BLUE;
+    }
+    if (in_call()) {
+        m |= called_out ? LED_GREEN : LED_YELLOW;
+        if (state == S_CALLING) m |= LED_RED;
+        if (state == S_CONNECTED) {
+            if (!rx_mark) m |= called_out ? LED_YELLOW : LED_GREEN;
+            if (!tx_mark) m |= LED_BLUE;
+        }
     }
     hal_led(m);
 }
@@ -218,8 +243,6 @@ static void send_if(uint8_t op, uint8_t addr, uint8_t cmd)
 }
 
 static void send_to(uint8_t addr, uint8_t cmd) { send_if(OP_SEND, addr, cmd); }
-
-static bool in_call(void) { return state >= S_RESERVED; }
 
 static void disconnect(void)
 {
@@ -285,6 +308,7 @@ static void bus_command(uint8_t b)
     if (b >= ADDR_MIN && b <= ADDR_MAX) {
         if (state == S_FREE) {
             partner = b;
+            called_out = false;
             t_bus = 0;
             go(S_RESERVED);
             msg_n('i', b);
@@ -329,6 +353,7 @@ static void job_done(uint8_t result, uint8_t st)
     switch (job) {
     case J_CHECK:
         configured = result == BUS_NO_ANSWER;
+        duplicate = !configured;
         hal_bus_listen(configured ? own_addr : 0);
         msg_nn('c', own_addr, configured ? 0 : 1);
         go_idle();
@@ -511,6 +536,7 @@ static void host_command(void)
             status = 0;
             hal_unlock();
             partner = a;
+            called_out = true;
             want_connect = true;
             go(S_CALLING);
         } else {
@@ -583,7 +609,21 @@ void core_host_byte(uint8_t c)
     line_bad = false;
 }
 
-void core_button(void) { msg('p'); }
+/* Report p0 on release after a short push, p1 as soon as a push is long */
+void core_key(bool down)
+{
+    static uint16_t t_change, t_down;
+    static bool is_down;
+    if (down == is_down) {
+        t_change = 0;
+    } else if (++t_change >= T_KEY) {
+        t_change = 0;
+        is_down = down;
+        if (down) t_down = 0;
+        else if (t_down < T_KEY_LONG) msg_n('p', 0);
+    }
+    if (is_down && t_down < T_KEY_LONG && ++t_down == T_KEY_LONG) msg_n('p', 1);
+}
 
 /* ------------------------------------------------------------------ */
 
@@ -656,6 +696,8 @@ static void count(uint16_t *t) { if (*t != 0xFFFF) (*t)++; }
 void core_tick(void)
 {
     count(&t_bus); count(&t_host); count(&t_sent); count(&t_state); count(&t_buffer);
+    count(&t_on);
+    if (++blink >= T_BLINK) blink = 0;
     if (bus_alive) {
         bus_alive = false;
         t_bus = 0;
@@ -709,6 +751,7 @@ void core_init(void)
 {
     state = S_OFF;
     status = 0;
+    t_on = 0;
     rx_mark = tx_mark = sent_mark = sent_repeat = true;
     msg('r');
 }

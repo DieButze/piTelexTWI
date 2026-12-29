@@ -7,18 +7,11 @@ Mit "TWI Pi-Telex" übernimmt piTelex in einer i-Telex-Anlage die Aufgabe der Et
 
 **Stand: Testversion.** Die TWI-Karte wurde am 28.12.2026 mit Firmware 1 an einer echten Anlage mit den Testscripts aus `TWI-Karte/windows-test` und einem Logikanalysator geprüft (RS232, 50 Baud): Rufe in beide Richtungen und Statusabfragen, während zwei andere Karten verbunden waren. Noch nicht an echter Hardware geprüft: eine eigene Verbindung gleichzeitig mit einer fremden, andere Geschwindigkeiten, die direkte Verbindung zum GPIO und das TWI-Device in piTelex.
 
-**Aktuell ist Firmware 2.** Wer noch Firmware 1 auf der Karte hat, sollte neu flashen: Startete eine Nebenstellenkarte während einer Verbindung neu, z. B. nach einem Spannungseinbruch, blieb sie danach dauerhaft besetzt ([Erklärung](iTelex_TWI_Bus.md#freie-karte-wird-durch-steuerkommandos-blockiert)). Mit Firmware 2 liefen am 29.12.2026 alle drei Testscripts an einer echten Anlage durch, auch mit einer Nebenstellenkarte, die während der Verbindung gezogen wurde. Die Version steht in der Logdatei der Testscripts (`v2`) und im Protokoll von piTelex.
+**Aktuell ist Firmware 3.** Neu gegenüber Firmware 2 sind die Anzeige der LEDs und die Funktionen des Tasters ([Kurzanleitung](TWI-Karte_Bedienung.md)); beides ist noch nicht an echter Hardware geprüft. Wer noch Firmware 1 auf der Karte hat, sollte neu flashen: Startete eine Nebenstellenkarte während einer Verbindung neu, z. B. nach einem Spannungseinbruch, blieb sie danach dauerhaft besetzt ([Erklärung](iTelex_TWI_Bus.md#freie-karte-wird-durch-steuerkommandos-blockiert)). Mit Firmware 2 liefen am 29.12.2026 alle drei Testscripts an einer echten Anlage durch, auch mit einer Nebenstellenkarte, die während der Verbindung gezogen wurde. Die Version steht in der Logdatei der Testscripts (`v3`) und im Protokoll von piTelex.
 
 ## 1. Firmware einspielen
 
-Fertige Dateien liegen in `TWI-Karte/firmware/hex`:
-
-|Platine|ATmega328P|ATmega168P|
-|---|---|---|
-|ab Version 2.00 (serieller Teil unten)|`TWI-Karte_m328p_v2.hex`|`TWI-Karte_m168p_v2.hex`|
-|1.3 bis 1.5 (serieller Teil oben)|`TWI-Karte_m328p_v1.hex`|`TWI-Karte_m168p_v1.hex`|
-
-`v1` und `v2` im Dateinamen stehen für die **Platine**, nicht für die Firmware. Alle vier Dateien enthalten dieselbe Firmwareversion.
+Die fertige Datei ist `TWI-Karte/firmware/hex/TWI-Karte_m328p_v2.hex`. Sie ist für den **ATmega328P** auf Platinen **ab Version 2.00** (serieller Teil unten). `v2` steht für die Platine, nicht für die Firmware.
 
 Programmiert wird über den 10-poligen ISP-Stecker des seriellen Teils (SV12 bei Platine 2.x), nicht über den des TW39-Teils.
 
@@ -63,7 +56,7 @@ Für Windows liegen in `TWI-Karte/windows-test` drei Scripts. Sie brauchen Pytho
 |---|---|
 |`test1_fernschreiber_ruft_karte.py`|Fernschreiber ruft die Karte, der Testtext wird gedruckt|
 |`test2_karte_ruft_fernschreiber.py`|Bus absuchen, Fernschreiber anrufen, Testtext drucken|
-|`test3_ruhezustand.py`|Karte konfigurieren und frei halten, als wäre piTelex angeschlossen: alle LEDs aus, Status `A0`. Anrufer werden angezeigt und nach 10 s ohne Ziffer getrennt.|
+|`test3_ruhezustand.py`|Karte konfigurieren und frei halten, als wäre piTelex angeschlossen: alle LEDs aus, Status `A0`. Ein kurzer Druck auf den Taster sperrt die Karte und gibt sie wieder frei. Anrufer werden angezeigt und nach 10 s ohne Ziffer getrennt.|
 
 Test 3 muss laufen, solange die Karte im Ruhezustand bleiben soll. Ohne Lebenszeichen vom Rechner sperrt sie sich nach 5 Sekunden, genauso wie bei einem Ausfall von piTelex.
 
@@ -86,7 +79,7 @@ Alle Einstellungen stehen in der `telex.json`, Beispiel: `doc/examples/telex_Exa
 |`new_handshake`|`false`|"Neues internes Busprotokoll"; alle Karten brauchen dafür mindestens Firmware 450, serielle Karten 549|
 |`print_delay`|`1.5`|Sekunden vom Einschalten bis zum ersten Zeichen (abgehende Rufe)|
 |`send_time`|`false`|Uhrzeit zu Beginn jeder Minute an die anderen Karten senden, außer während einer eigenen Verbindung. `true`: erst, wenn ein Zeitserver die Uhr des Raspberry Pi gestellt hat; `"always"`: ohne diese Prüfung, z. B. bei einer Uhr mit Batterie ohne Netzwerk|
-|`button_command`|`""`|piTelex-Befehl für den Taster der Karte, z. B. `"ST"`|
+|`button_short`, `button_long`|`"lock"`, `"testpage"`|Funktion des Tasters bei kurzem und langem Druck ([Werte](TWI-Karte_Bedienung.md#taster))|
 
 Außerhalb des Abschnitts `devices` gibt es neu `printer_start_timeout` (Standard 5): So viele Sekunden darf ein Fernschreiber zum Anlaufen brauchen. Für die TWI-Karte sind **mindestens 10** nötig, denn eine Nebenstellenkarte meldet sich mit ihren Voreinstellungen erst nach bis zu 7,5 Sekunden, ein Hellschreiber noch später. Im Beispiel stehen 15.
 
@@ -111,14 +104,11 @@ piTelex kennt pro Programm nur eine Verbindung. Für mehrere gleichzeitige Leitu
 
 Unterschiedlich sein müssen `portname`, `number`, der i-Telex-`port`, die i-Telex-Nummer und `errorlog_path`. Der Zero 2 W hat nur eine gut nutzbare serielle Schnittstelle am GPIO, weitere Karten werden über USB angeschlossen. Auch ein Mischbetrieb mit Ethernetkarten ist möglich. Ist eine Nummer auf dem Bus schon vergeben, bleibt die TWI-Karte inaktiv und piTelex meldet das im Fehlerprotokoll.
 
-## 4. LEDs der TWI-Karte
+## 4. LEDs und Taster
 
-|LED|Bedeutung|
-|---|---|
-|rot|keine Verbindung zu piTelex oder Nummer schon vergeben|
-|gelb|Wahl oder Verbindungsaufbau|
-|grün|Verbindung besteht|
-|blau|flackert bei Datenverkehr|
+LEDs und Taster sind in der Kurzanleitung [TWI-Karte_Bedienung.md](TWI-Karte_Bedienung.md) beschrieben.
+
+Test 2 der Windows-Scripts sperrt die Karte für Anrufe. Zwischen den eigenen Rufen leuchtet dort also Blau.
 
 Fällt piTelex aus, trennt die Karte nach 5 Sekunden und meldet sich am Bus als besetzt.
 
@@ -150,7 +140,8 @@ Zeilen aus ASCII-Zeichen: `<Nutzdaten>*<XOR-Prüfsumme, 2 Hexziffern>\n`. Adress
 |`t<Hex>`|Zeichen vom Fernschreiber|
 |`b<n>`|Codes im Sendepuffer|
 |`x<0 selbst / 1 Gegenseite / 2 Zeitüberschreitung>`|getrennt|
-|`p`, `v<n>`, `?`|Taster, Version, fehlerhafter Befehl|
+|`p<0 kurz / 1 lang>`|Taster|
+|`v<n>`, `?`|Version, fehlerhafter Befehl|
 
 ## 6. Entwicklung
 

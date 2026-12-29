@@ -12,6 +12,7 @@ __license__     = "GPL3"
 __version__     = "0.0.1"
 
 import ctypes
+import socket
 import time
 from collections import deque
 from threading import Event, Lock
@@ -103,6 +104,17 @@ def clock_is_set() -> bool:
     except (AttributeError, OSError, TypeError):    # not Linux
         return True
 
+
+def own_ip() -> str:
+    """ IP address of this computer in the local network """
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            # UDP: only selects the interface, nothing is sent
+            s.connect(('192.0.2.1', 9))
+            return s.getsockname()[0]
+        except OSError:
+            return '-'
+
 #######
 
 class TelexTWI(txBase.TelexBase):
@@ -143,7 +155,11 @@ class TelexTWI(txBase.TelexBase):
         if self._send_time is not True and self._send_time not in (False, 'always'):
             raise ValueError("TWI: 'send_time' must be true, false or 'always'")
         self._clock_set = self._send_time == 'always'
-        self._button_command = params.get('button_command', '')
+        # Button on the card: 'lock', 'testpage', piTelex command or '' (none)
+        self._button = (params.get('button_short', 'lock'), params.get('button_long', 'testpage'))
+        for b in self._button:
+            if not isinstance(b, str):
+                raise ValueError("TWI: invalid button function {!r}".format(b))
 
         # Properties of the single extensions; defaults in _profile_default
         self._profile_default = {
@@ -167,6 +183,8 @@ class TelexTWI(txBase.TelexBase):
         self._hangup_time = 0       # hang up at the latest if printer doesn't start
         self._hangup_sent = False
         self._recall = False        # call requested while still hanging up
+        self._locked = False        # by the button on the card
+        self._testpage = False      # we are printing the test page
         self._hunt = []             # extensions still to try
         self._partner = 0
         self._requested = 0         # extension wanted by direct dialling
@@ -219,7 +237,7 @@ class TelexTWI(txBase.TelexBase):
                 self._command(a[1:])
             return
 
-        if self._state >= S_CONNECTING and a != '@':
+        if self._state >= S_CONNECTING and a != '@' and not self._testpage:
             if a == '#':   # WRU, see txDevRPiTTY
                 a = '@'
             self._text.append(a)
@@ -246,7 +264,7 @@ class TelexTWI(txBase.TelexBase):
             self._recall = False
             if self._state == S_FOREIGN:
                 self._state = S_IDLE
-                self._send('E1')
+                self._send('E0' if self._locked else 'E1')
             elif self._state != S_IDLE and not self._closing:
                 self._closing = True
                 self._hangup_time = time.monotonic() + 20
@@ -317,7 +335,7 @@ class TelexTWI(txBase.TelexBase):
                 self._send('H')
             if self._next_config and time.monotonic() >= self._next_config:
                 self._configure()
-        if self._state == S_CONNECTED:
+        if self._state == S_CONNECTED and not self._testpage:
             self._emit('~' + str(len(self._text) + self._card_buffer))
         if self._send_time:
             self._broadcast_time()
@@ -429,8 +447,9 @@ class TelexTWI(txBase.TelexBase):
                 self._state = S_CONNECTED
                 self._card_buffer = 0
                 self._await_buffer = False
-                self._emit('AA')
-                self._emit('~' + str(len(self._text)))
+                if not self._testpage:
+                    self._emit('AA')
+                    self._emit('~' + str(len(self._text)))
 
         elif cmd == 'k':   # result of calling an extension
             addr, result = (int(i) for i in arg.split(','))
@@ -443,7 +462,7 @@ class TelexTWI(txBase.TelexBase):
                     self._next_main = (self._main.index(addr) + 1) % len(self._main)
             else:
                 l.info("Extension {} {}".format(ext, {1: 'is busy', 2: 'does not answer'}.get(result, 'cannot be called now')))
-                if self._closing or result == 3:
+                if self._closing and not self._testpage or result == 3:
                     self._ended()
                 else:
                     self._call_next()
@@ -471,7 +490,7 @@ class TelexTWI(txBase.TelexBase):
             if result == '0':
                 self._next_config = 0
                 self._card_ready = True
-                self._send('E0' if self._state == S_FOREIGN else 'E1')
+                self._send('E0' if self._state == S_FOREIGN or self._locked else 'E1')
                 l.info("TWI-Karte ready, extension {}".format(decode_ext_from_direct_dial(self._addr)))
             else:
                 self._next_config = time.monotonic() + 30
@@ -482,8 +501,7 @@ class TelexTWI(txBase.TelexBase):
             l.info("Firmware version of TWI-Karte: {}".format(arg))
 
         elif cmd == 'p':
-            if self._button_command:
-                self._emit(self._button_command)
+            self._button_pressed(self._button[arg == '1'])
 
         elif cmd == '?':
             l.warning("TWI-Karte has received a faulty command")
@@ -491,6 +509,38 @@ class TelexTWI(txBase.TelexBase):
 
         else:
             raise ValueError
+
+    # =====
+    # button on the card
+
+    def _button_pressed(self, function:str):
+        """
+        'lock' and 'testpage' work like on the Ethernet card, i.e. only while
+        there is no connection. Anything else is a piTelex command.
+        """
+        if function not in ('lock', 'testpage'):
+            if function:
+                self._emit(function)
+        elif self._state != S_IDLE or self._partner or not self._card_ready:
+            pass
+        elif function == 'lock':
+            self._locked = not self._locked
+            l.info("Line {} by button".format('locked' if self._locked else 'unlocked'))
+            self._send('E0' if self._locked else 'E1')
+        elif not self._locked:
+            l.info("Test page requested by button")
+            # Other modules don't take part, so this is a connection which is
+            # closing from the beginning.
+            self._testpage = self._closing = True
+            self._hangup_time = time.monotonic() + 30
+            self._text.extend(self._testpage_text())
+            self._call()
+
+    # -----
+
+    def _testpage_text(self) -> str:
+        return ('\r\n\nTWI PI-TELEX\r\nIP: {}\r\nDATUM: {}\r\n'.format(own_ip(),
+            time.strftime('%d.%m.%Y %H:%M:%S')) + ('RY' * 25 + '\r\n') * 5 + '\n\n')
 
     # -----
 
@@ -517,7 +567,9 @@ class TelexTWI(txBase.TelexBase):
         if not self._closing:
             self._emit('ST')
         # Everything is printed or will never be
-        self._emit('~0')
+        if not self._testpage:
+            self._emit('~0')
+        self._testpage = False
         self._state = S_IDLE
         self._closing = self._hangup_sent = self._recall = self._await_buffer = False
         self._card_buffer = 0
@@ -545,6 +597,8 @@ class TelexTWI(txBase.TelexBase):
             self._requested = 0
         else:
             self._hunt = self._main_order()
+        if self._locked:
+            self._hunt = []
         self._state = S_CALLING
         self._call_next()
 
@@ -595,7 +649,7 @@ class TelexTWI(txBase.TelexBase):
         """
         with self._query_lock:
             self._requested = 0
-            if not self._card_ready:
+            if not self._card_ready or self._locked:
                 return 'abs'
             if self._state != S_IDLE or self._partner:
                 return 'occ'

@@ -93,15 +93,18 @@ class Scripts(unittest.TestCase):
             do(self.ext.dial, 105); time.sleep(0.3); do(self.ext.digit, 7)
             time.sleep(2); do(look); seen.append(self.ext.state)
             do(core.sim_init); time.sleep(2.5); do(look)        # card restarts
+            for _ in range(2):
+                self.bus.key = True; time.sleep(0.2); self.bus.key = False
+                time.sleep(0.5); do(look)
             self.done = True
         u = threading.Thread(target=user); u.start()
         with mock.patch.object(t3, 'WAHLPAUSE', 1):
             text, log = self.script(t3, 'test3', True, ['5', 'COM9', ''],
                 lambda: 'Q' if self.done else None, mit_baud=False)
         u.join(); time.sleep(0.2)
-        self.assertEqual(seen, [(0xA0, 0), (0xA0, 0), 'off', (0xA0, 0)])
+        self.assertEqual(seen, [(0xA0, 0), (0xA0, 0), 'off', (0xA0, 0), (0, 8), (0xA0, 0)])
         self.assertEqual(core.sim_status(), 0)
-        for s in ('Belegt von Nebenstelle 25', 'Gewaehlt: 7', 'getrennt: von hier. Wieder', 'neu gestartet'):
+        for s in ('Belegt von Nebenstelle 25', 'Gewaehlt: 7', 'getrennt: von hier. Wieder', 'neu gestartet', 'Gesperrt: blaue', 'Freigegeben'):
             self.assertIn(s, text)
 
     def test_text_is_complete(self):

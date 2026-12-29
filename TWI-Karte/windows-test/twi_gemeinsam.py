@@ -158,11 +158,12 @@ def erklaeren(m):
                                             '2': 'Nebenstelle antwortet nicht mehr'}.get(arg, arg)
         if c == 'b': return "{} Codes im Sendepuffer".format(arg)
         if c == 'w': return "Ziffer gewaehlt"
+        if c == 'p': return "Taster lang gedrueckt" if arg == '1' else "Taster kurz gedrueckt"
     except (ValueError, IndexError):
         pass
     return {'r': "Karte moechte konfiguriert werden", 'a': "Nebenstelle darf waehlen",
             'o': "verbunden, Fernschreiber laeuft", 't': "Zeichen empfangen",
-            'v': "Firmware-Version", 'p': "Taster an der Karte",
+            'v': "Firmware-Version",
             '?': "Karte hat einen fehlerhaften Befehl erhalten"}.get(c, "unbekannt")
 
 
